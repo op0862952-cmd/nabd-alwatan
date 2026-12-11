@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="dark" />
+  <title>نبض الوطن — الحدود الشمالية · تعليم رفحاء</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Lalezar&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="locked">
+  <!-- Grain texture overlay -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- 1. Full-Screen Intro Dialog -->
+  <div id="intro" role="dialog" aria-modal="true" aria-label="شاشة التفعيل">
+    <div class="intro-bg"></div>
+    <button id="skip" class="skip-btn" type="button">تخطي</button>
+
+    <div class="intro-center">
+      <div id="introBand" class="red-band"></div>
+
+      <div id="introMapWrap" class="intro-map-wrap hidden">
+        <div class="saudi-map-box" data-map-slot></div>
+      </div>
+
+      <div id="introSealWrap" class="intro-seal-wrap">
+        <button id="sealBtn" class="seal-btn" type="button" aria-label="اختم لتفعيل نبض الوطن">
+          <img src="assets/seal.jpg" alt="ختم عهد وولاء" class="seal-img" />
+        </button>
+        <p class="intro-prompt">اختمي عهدكِ للوطن</p>
+        <p class="intro-sub">اضغطي على الختم لتفعيل المبادرة</p>
+      </div>
+
+      <div id="introActivated" class="intro-activated hidden">
+        <h2 class="intro-title">نبض الوطن</h2>
+        <p class="intro-school">منطقة الحدود الشمالية · تعليم رفحاء</p>
+        <div class="intro-pill">فعّله قبلكِ <span id="introCount">0</span></div>
+        <button id="enter" class="enter-btn" type="button">ادخلي للمبادرة ←</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Sticky Mini Top Bar -->
+  <nav id="mini" class="mini-bar" aria-label="الشريط العلوي">
+    <div class="mini-right">
+      <span class="mini-mark" data-map-slot></span>
+      <span class="mini-title">نبض الوطن</span>
+    </div>
+    <div class="mini-left">
+      <div class="mini-stats">
+        <span>📜 <b id="m-p">0</b></span>
+        <span>📸 <b id="m-i">0</b></span>
+        <span>✉️ <b id="m-m">0</b></span>
+      </div>
+      <button id="muteMini" class="mute-btn" type="button" aria-label="كتم الصوت" title="كتم / تشغيل الصوت">🔊</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- 3. Hero Banner -->
+    <header id="banner" class="hero-banner">
+      <div class="hero-band"></div>
+      <div class="hero-map" data-map-slot></div>
+      <div class="hero-region-badge">منطقة الحدود الشمالية · تعليم رفحاء</div>
+      <h1 class="hero-title">نبض الوطن</h1>
+
+      <div class="leaders-grid">
+        <div class="leader-pill">
+          <span class="leader-role">مديرة المدرسة</span>
+          <span class="leader-name">وداد فهد الشمري</span>
+        </div>
+        <div class="leader-pill">
+          <span class="leader-role">منفذة المبادرة</span>
+          <span class="leader-name">هيلة ابراهيم الحامد</span>
+        </div>
+      </div>
+
+      <!-- 3 Live Stat Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📜</div>
+          <div class="stat-num" id="c-p">0</div>
+          <div class="stat-label">وثيقة عهد</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📸</div>
+          <div class="stat-num" id="c-i">0</div>
+          <div class="stat-label">لقطة ولاء</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✉️</div>
+          <div class="stat-num" id="c-m">0</div>
+          <div class="stat-label">رسالة فخر</div>
+        </div>
+      </div>
+
+      <!-- Live Activity Marquee Ticker -->
+      <div class="ticker-wrap" aria-label="آخر المشاركات">
+        <div id="tickerTrack" class="ticker-track"></div>
+      </div>
+    </header>
+
+    <!-- 4. Main Missions Hub -->
+    <section id="hub" class="missions-hub">
+      <div class="hub-grid-bg" aria-hidden="true"></div>
+      <div class="hub-content">
+        <div class="hub-character">
+          <div class="char-ring"></div>
+          <div class="char-avatar">
+            <img src="assets/girl-pledge.jpg" alt="طالبة مبادرة نبض الوطن" class="char-img" />
+          </div>
+          <div class="progress-pill">مراحلي · <span id="progCount">٠</span> من ٣</div>
+        </div>
+
+        <div class="missions-list">
+          <button class="mission-btn active-glow" data-open="scr-pledge" id="btn-m1" type="button">
+            <span class="m-num">١</span>
+            <span class="m-text">
+              <strong>مهمتكِ الأولى — وثيقة العهد</strong>
+              <small>وقّعي وثيقة الولاء واختميها باسمكِ</small>
+            </span>
+            <span class="m-status" id="st-m1">ابدئي</span>
+          </button>
+
+          <button class="mission-btn" data-open="scr-rumors" id="btn-m2" type="button">
+            <span class="m-num">٢</span>
+            <span class="m-text">
+              <strong>مهمتكِ الثانية — أصدّ الشائعات</strong>
+              <small>حارسة الوعي ضد الأخبار المضللة</small>
+            </span>
+            <span class="m-status" id="st-m2">ابدئي</span>
+          </button>
+
+          <button class="mission-btn" data-open="scr-share" id="btn-m3" type="button">
+            <span class="m-num">٣</span>
+            <span class="m-text">
+              <strong>مهمتكِ الثالثة — شاركينا</strong>
+              <small>أرسلي لقطة ولاء أو رسالة فخر للوطن</small>
+            </span>
+            <span class="m-status" id="st-m3">ابدئي</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Secondary Action Cards -->
+    <section class="secondary-row">
+      <button class="sec-card wall-card" data-open="scr-wall" type="button">
+        <div class="sec-icon">🖼️</div>
+        <div class="sec-info">
+          <strong>جدارية الوطن</strong>
+          <small><span id="wallTotal">0</span> مشاركة</small>
+        </div>
+      </button>
+
+      <button class="sec-card mine-card" data-open="scr-mine" type="button">
+        <div class="sec-icon">📜</div>
+        <div class="sec-info">
+          <strong>وثيقتي المختومة</strong>
+          <small id="mineSub">بعد توقيع الوثيقة</small>
+        </div>
+      </button>
+    </section>
+
+    <!-- 6. Closing & Footer -->
+    <footer class="site-footer">
+      <p class="verse">﴿رَبِّ اجْعَلْ هَٰذَا الْبَلَدَ آمِنًا﴾</p>
+      <p class="school-credit">منطقة الحدود الشمالية · تعليم رفحاء</p>
+      <p class="rights">مبادرة نبض الوطن · إعداد وتنفيذ: هيلة ابراهيم الحامد ©</p>
+    </footer>
+  </main>
+
+  <!-- ==================== FULLSCREEN OVERLAYS ==================== -->
+
+  <!-- Mission 1: Pledge Screen -->
+  <section id="scr-pledge" class="screen" aria-hidden="true">
+    <div class="scr-top">
+      <button class="back-btn" data-close type="button">رجوع →</button>
+      <h2>وثيقة العهد</h2>
+      <span></span>
+    </div>
+    <div class="scr-body">
+      <span class="badge">مهمة وطنية · ١ من ٣</span>
+      <h3 class="scr-heading">وثيقة العهد</h3>
+      <p class="scr-lead">هذا عهدي لوطني… وقّعي معي وكوني جزءاً من نبض الوطن</p>
+
+      <form id="pledgeForm" class="pledge-form">
+        <label for="pledgeName">اكتبي اسمكِ للتوقيع</label>
+        <input id="pledgeName" type="text" placeholder="الاسم الكامل" required maxlength="50" />
+        <button class="cta-red" type="submit">افتحي الوثيقة 📜</button>
+      </form>
+
+      <!-- Parchment Scroll (shown after submitting name) -->
+      <div id="scrollWrap" class="scroll-wrap hidden">
+        <div class="parchment">
+          <div class="parchment-roll top"></div>
+          <div class="parchment-body">
+            <div class="parchment-header">
+              <span>🇸🇦</span>
+              <h4>وثيقة عهد وولاء</h4>
+              <small>مبادرة نبض الوطن · تعليم رفحاء</small>
+            </div>
+            <p class="parchment-text">
+              أعاهد الله ثم مليكي ووطني المملكة العربية السعودية، أن أكون ابنةً بارةً بوطني، حافظةً لأمنه واستقراره، صادقةً في قولي وعملي، مدافعةً عن منجزاته، ورافعةً لرايته بالعلم والعمل والإخلاص.
+            </p>
+            <div class="parchment-sig">
+              <span>الموقّعة:</span>
+              <strong id="scrollUserName"></strong>
+            </div>
+
+            <div class="stamp-zone">
+              <button id="stampDocBtn" class="stamp-doc-btn" type="button">
+                <span>🔴 اضغطي هنا للختم على الوثيقة</span>
+              </button>
+              <div id="docStampedMark" class="doc-stamped-mark hidden">
+                <div class="stamped-circle">
+                  <span>مختوم</span>
+                  <small>نبض الوطن</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="parchment-roll bot"></div>
+        </div>
+
+        <div id="pledgeActions" class="pledge-actions hidden">
+          <button class="cta-green" data-open="scr-mine" type="button">عرض وثيقتي وبطاقة الواتساب 📜</button>
+          <button class="cta-outline" data-open="scr-rumors" type="button">المهمة التالية: أصدّ الشائعات ←</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission 2: Block Rumors Screen -->
+  <section id="scr-rumors" class="screen" aria-hidden="true">
+    <div class="scr-top">
+      <button class="back-btn" data-close type="button">رجوع →</button>
+      <h2>أصدّ الشائعات</h2>
+      <span></span>
+    </div>
+    <div class="scr-body">
+      <span class="badge">مهمة وطنية · ٢ من ٣</span>
+      <h3 class="scr-heading">أصدّ الشائعات</h3>
+
+      <div id="rumorHero" class="rumor-hero">
+        <p class="scr-lead">الشائعات تحاول التسلل… اضغطي لصدّها وحماية الوعي!</p>
+        <div class="rumor-arena">
+          <div class="rumor-ring"></div>
+          <div class="rumor-bubbles" id="rumorBubbles">
+            <div class="r-bubble b1">عاجل‼️ انشرها قبل الحذف</div>
+            <div class="r-bubble b2">مقطع خطير لا يفوتك 😱</div>
+            <div class="r-bubble b3">مصدر مطلع يقول…</div>
+            <div class="r-bubble b4">تعطيل الدراسة بكرة؟</div>
+            <div class="r-bubble b5">أرسلها لعشرة أشخاص</div>
+            <div class="r-bubble b6">صوّر الموقع وانشره</div>
+          </div>
+          <div class="rumor-shield">
+            <img src="assets/girl-stop.jpg" alt="أصدّ الشائعات" class="rumor-girl-img" />
+          </div>
+        </div>
+        <button id="blockBtn" class="cta-red pulse-btn" type="button">✋ أصدّ الشائعات</button>
+      </div>
+
+      <!-- 7 Awareness Rule Cards -->
+      <div id="rulesWrap" class="rules-wrap hidden">
+        <p class="scr-lead">أحسنتِ! تصفّحي قواعد حارسة الوعي السبع:</p>
+        <div class="cards-viewport">
+          <div id="cards" class="cards-track"></div>
+        </div>
+        <div class="cards-nav">
+          <button id="prevCard" class="nav-pill" type="button">→ السابقة</button>
+          <div id="dots" class="dots"></div>
+          <button id="nextCard" class="nav-pill" type="button">التالية ←</button>
+        </div>
+        <div id="rumorDoneBox" class="hidden" style="margin-top: 18px;">
+          <button class="cta-green" data-open="scr-share" type="button">المهمة التالية: شاركينا ←</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission 3: Share Screen -->
+  <section id="scr-share" class="screen" aria-hidden="true">
+    <div class="scr-top">
+      <button class="back-btn" data-close type="button">رجوع →</button>
+      <h2>شاركينا</h2>
+      <span></span>
+    </div>
+    <div class="scr-body">
+      <div class="share-mini-counts">
+        <span>📸 لقطة ولاء: <b id="s-i">0</b></span>
+        <span>✉️ رسالة فخر: <b id="s-m">0</b></span>
+      </div>
+      <span class="badge">مهمة مشاركة · ٣ من ٣</span>
+      <h3 class="scr-heading">شاركينا حبّكِ للوطن</h3>
+
+      <form id="shareForm" class="share-form">
+        <label for="shName">الاسم</label>
+        <input id="shName" type="text" placeholder="اكتبي اسمكِ" required maxlength="45" />
+
+        <label for="shRole">أنا</label>
+        <select id="shRole">
+          <option value="طالبة">طالبة</option>
+          <option value="ولي أمر">ولي أمر</option>
+          <option value="معلمة">معلمة</option>
+        </select>
+
+        <div class="mode-toggle">
+          <button type="button" class="mode-btn active" data-mode="msg">✉️ رسالة فخر</button>
+          <button type="button" class="mode-btn" data-mode="img">📸 صورة ولاء</button>
+        </div>
+
+        <div id="modeMsg">
+          <textarea id="shMsg" rows="4" placeholder="وطني نبض قلبي لأن…" maxlength="240"></textarea>
+        </div>
+
+        <div id="modeImg" class="hidden">
+          <label class="file-drop" for="shFile">
+            <span>📸 اضغطي لاختيار صورة من الجهاز</span>
+            <input id="shFile" type="file" accept="image/*" />
+          </label>
+          <img id="shPreview" class="upload-preview hidden" alt="معاينة الصورة" />
+          <input id="shCaption" type="text" placeholder="جملة قصيرة مع الصورة (اختياري)" maxlength="100" />
+        </div>
+
+        <button class="cta-red" type="submit">أرسلي مشاركتي للجدارية 🚀</button>
+        <p class="share-note">تُحفظ مشاركتكِ وتظهر مباشرة في جدارية الوطن</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Wall Screen -->
+  <section id="scr-wall" class="screen" aria-hidden="true">
+    <div class="scr-top">
+      <button class="back-btn" data-close type="button">رجوع →</button>
+      <h2>جدارية الوطن</h2>
+      <span></span>
+    </div>
+    <div class="scr-body">
+      <p class="scr-lead">مشاركات الطالبات والمعلمات في مبادرة نبض الوطن</p>
+      <div id="wallGrid" class="wall-grid"></div>
+    </div>
+  </section>
+
+  <!-- My Stamped Document Screen -->
+  <section id="scr-mine" class="screen" aria-hidden="true">
+    <div class="scr-top">
+      <button class="back-btn" data-close type="button">رجوع →</button>
+      <h2>وثيقتي المختومة</h2>
+      <span></span>
+    </div>
+    <div class="scr-body">
+      <div id="mineEmpty" class="mine-empty">
+        <div class="mine-icon">📜</div>
+        <p>وقّعي وثيقة العهد أولاً، وستظهر هنا وثيقتكِ المختومة باسمكِ وبطاقة حالة الواتساب الجاهزة للتحميل.</p>
+        <button class="cta-red" data-open="scr-pledge" type="button">وقّعي الآن ←</button>
+      </div>
+
+      <div id="mineReady" class="mine-ready hidden">
+        <div class="cert-card">
+          <div class="cert-badge">🇸🇦 وثيقة عهد مختومة</div>
+          <h4>نبض الوطن</h4>
+          <p class="cert-name" id="mineUserName"></p>
+          <p class="cert-text">نشهد بتوقيعها وختمها على عهد الولاء والانتماء للوطن الغالي</p>
+          <p class="cert-meta">منطقة الحدود الشمالية · تعليم رفحاء</p>
+          <div class="cert-leaders">
+            <span>المديرة: وداد فهد الشمري</span>
+            <span>المنفذة: هيلة ابراهيم الحامد</span>
+          </div>
+          <div class="cert-stamp">مختوم ✓</div>
+        </div>
+
+        <h4 class="canvas-title">بطاقة حالة واتساب جاهزة للتحميل</h4>
+        <canvas id="waCanvas" width="720" height="1080" class="wa-canvas"></canvas>
+        <button id="dlWaCard" class="cta-green" type="button">تحميل بطاقة الواتساب ⬇️</button>
+      </div>
+
+      <div class="mine-summary">
+        <p>🔥 <b id="mineSumCount">0</b> وقّعن عهد الولاء</p>
+        <p>حفظ الله وطننا الغالي وجنودنا المرابطين على الحدود</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lightbox Modal -->
+  <div id="lb" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="عرض المشاركة">
+    <button id="lbClose" class="lb-close" type="button">إغلاق ✕</button>
+    <div id="lbContent" class="lb-content"></div>
+    <div class="lb-nav">
+      <button id="lbPrev" type="button">→ السابقة</button>
+      <span id="lbCounter">1 / 1</span>
+      <button id="lbNext" type="button">التالية ←</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

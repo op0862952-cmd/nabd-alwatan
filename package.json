@@ -1,0 +1,10 @@
+{
+  "name": "nabd-alwatan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "مبادرة نبض الوطن — منطقة الحدود الشمالية · تعليم رفحاء",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0",
+    "@netlify/functions": "^3.0.0"
+  }
+}
