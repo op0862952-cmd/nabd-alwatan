@@ -240,7 +240,7 @@
     const ctx = ensureAudio();
     if (!ctx) return null;
     try {
-      const res = await fetch(`assets/v/${file}`);
+      const res = await fetch(`assets/v/${file}?v=4`);
       if (!res.ok) return null;
       const arr = await res.arrayBuffer();
       const buf = await ctx.decodeAudioData(arr);
@@ -277,7 +277,7 @@
     }
     // Fallback HTML5 Audio
     try {
-      const audio = new Audio(`assets/v/${file}`);
+      const audio = new Audio(`assets/v/${file}?v=4`);
       audio.volume = 1.0;
       activeVoiceEl = audio;
       audio.play().catch(() => {});
