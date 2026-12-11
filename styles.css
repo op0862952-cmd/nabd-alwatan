@@ -640,6 +640,78 @@ body.locked {
   margin-top: 6px;
 }
 
+.admin-trigger {
+  margin-top: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--ink-soft);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--f-body);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.admin-actions-bar {
+  margin-bottom: 18px;
+}
+
+.admin-list-title {
+  color: var(--gold);
+  margin-bottom: 10px;
+  text-align: right;
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid rgba(61, 255, 143, 0.22);
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: right;
+}
+
+.admin-row-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-row-info strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--neon);
+}
+
+.admin-row-info p {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-del-btn {
+  background: rgba(227, 18, 47, 0.22);
+  border: 1px solid var(--red-hot);
+  color: #ff9ba6;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-family: var(--f-body);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 /* ==================== FULLSCREEN OVERLAY SCREENS ==================== */
 .screen {
   position: fixed;
@@ -739,6 +811,7 @@ label {
 }
 
 input[type="text"],
+input[type="password"],
 select,
 textarea {
   width: 100%;

@@ -171,6 +171,7 @@
       <p class="verse">﴿رَبِّ اجْعَلْ هَٰذَا الْبَلَدَ آمِنًا﴾</p>
       <p class="school-credit">منطقة الحدود الشمالية · تعليم رفحاء</p>
       <p class="rights">مبادرة نبض الوطن · إعداد وتنفيذ: هيلة ابراهيم الحامد ©</p>
+      <button class="admin-trigger" data-open="scr-admin" type="button">⚙️ لوحة الإدارة</button>
     </footer>
   </main>
 
@@ -382,6 +383,30 @@
       <div class="mine-summary">
         <p>🔥 <b id="mineSumCount">0</b> وقّعن عهد الولاء</p>
         <p>حفظ الله وطننا الغالي وجنودنا المرابطين على الحدود</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Screen -->
+  <section id="scr-admin" class="screen" aria-hidden="true">
+    <div class="scr-top">
+      <button class="back-btn" data-close type="button">رجوع →</button>
+      <h2>لوحة الإدارة</h2>
+      <span></span>
+    </div>
+    <div class="scr-body">
+      <div id="adminAuth" class="pledge-form">
+        <label for="adminPin">أدخلي رمز الإدارة</label>
+        <input id="adminPin" type="password" inputmode="numeric" placeholder="رمز الإدارة (الافتراضي: 2030)" maxlength="20" />
+        <button id="adminLoginBtn" class="cta-red" type="button">دخول الإدارة 🔐</button>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <div class="admin-actions-bar">
+          <button id="adminResetBtn" class="cta-red" type="button">🗑️ تصفير جميع العدادات والمشاركات (0)</button>
+        </div>
+        <h4 class="admin-list-title">إدارة مشاركات الجدارية</h4>
+        <div id="adminList" class="admin-list"></div>
       </div>
     </div>
   </section>

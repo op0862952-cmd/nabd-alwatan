@@ -219,8 +219,27 @@
     if (navigator.vibrate) navigator.vibrate(pattern);
   }
 
-  function speakArabic() {
-    // Reserved for custom MP3 voiceovers in assets/v/ if added later
+  let activeVoice = null;
+
+  function stopVoice() {
+    if (activeVoice) {
+      activeVoice.pause();
+      activeVoice.currentTime = 0;
+      activeVoice = null;
+    }
+  }
+
+  function playVoice(file) {
+    if (state.muted) return;
+    try {
+      stopVoice();
+      const audio = new Audio(`assets/v/${file}`);
+      audio.volume = 1.0;
+      activeVoice = audio;
+      audio.play().catch(() => {});
+    } catch {
+      // Ignore playback errors
+    }
   }
 
   const SFX = {
@@ -367,6 +386,10 @@
 
     if (id === "scr-wall") renderWall();
     if (id === "scr-mine" && state.signedName) drawWhatsAppCard(state.signedName);
+    if (id === "scr-pledge" && !state.done.m1) setTimeout(() => playVoice("say-1.mp3"), 280);
+    if (id === "scr-rumors" && !state.done.m2) setTimeout(() => playVoice("say-3.mp3"), 280);
+    if (id === "scr-share") setTimeout(() => playVoice("say-5.mp3"), 280);
+    if (id === "scr-admin") renderAdminList();
   }
 
   function closeScreens() {
@@ -387,7 +410,7 @@
       ensureAudio();
       SFX.stamp();
       setTimeout(() => SFX.activate(), 180);
-      setTimeout(() => speakArabic("نبض الوطن.. عهد وولاء"), 750);
+      setTimeout(() => playVoice("slogan.mp3"), 650);
 
       $("#introBand").classList.add("lit");
       $("#introSealWrap").classList.add("hidden");
@@ -417,7 +440,7 @@
       $("#scrollUserName").textContent = name;
       $("#pledgeForm").classList.add("hidden");
       $("#scrollWrap").classList.remove("hidden");
-      setTimeout(() => speakArabic("هذا عهدي لوطني"), 400);
+      setTimeout(() => playVoice("pledge.mp3"), 380);
     });
 
     $("#stampDocBtn").addEventListener("click", () => {
@@ -439,7 +462,10 @@
       renderCounts();
       renderTicker();
       renderMissions();
-      setTimeout(() => SFX.done(), 350);
+      setTimeout(() => {
+        SFX.done();
+        playVoice("say-2.mp3");
+      }, 350);
       toast("تم ختم وثيقة العهد باسمكِ بنجاح! 📜");
     });
   }
@@ -477,6 +503,7 @@
       if (currentCard === RULES.length - 1) {
         $("#rumorDoneBox").classList.remove("hidden");
         SFX.done();
+        playVoice("say-6.mp3");
       }
     };
 
@@ -516,7 +543,7 @@
           renderTicker();
           renderMissions();
         }
-        speakArabic("أحسنتِ! أنتِ الآن حارسة الوعي");
+        playVoice("say-4.mp3");
         toast("تم صدّ الشائعات بنجاح! 🛡️");
       }, bubbles.length * 110 + 350);
     });
@@ -736,6 +763,121 @@
     });
   }
 
+  // ==================== ADMIN PANEL ====================
+  let adminPin = "";
+
+  function renderAdminList() {
+    const list = $("#adminList");
+    if (!list) return;
+    if (!state.wall.length) {
+      list.innerHTML = `<p style="color:var(--ink-soft);padding:16px;">لا توجد مشاركات في الجدارية حالياً.</p>`;
+      return;
+    }
+    list.innerHTML = state.wall
+      .map(
+        (item, idx) => `
+      <div class="admin-row">
+        <div class="admin-row-info">
+          <strong>${item.name} · ${item.role}</strong>
+          <p>${item.type === "img" ? "📸 " + item.text : item.text}</p>
+        </div>
+        <button class="admin-del-btn" data-del-idx="${idx}" type="button">🗑️ حذف</button>
+      </div>`
+      )
+      .join("");
+
+    $$("#adminList .admin-del-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const idx = Number(btn.dataset.delIdx);
+        const item = state.wall[idx];
+        if (!item) return;
+
+        if (item.blobKey) {
+          try {
+            const res = await fetch(`${API_BASE}/admin/delete`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+              body: JSON.stringify({ blobKey: item.blobKey, pin: adminPin }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              state.counts = data.counts;
+              state.wall = data.wall;
+              state.ticker = data.ticker;
+              saveState();
+              renderCounts();
+              renderTicker();
+              renderAdminList();
+              toast("تم حذف المشاركة من التخزين السحابي ✓");
+              return;
+            }
+          } catch {
+            // Fall through to local delete
+          }
+        }
+
+        state.wall.splice(idx, 1);
+        if (item.type === "img") state.counts.i = Math.max(0, state.counts.i - 1);
+        else state.counts.m = Math.max(0, state.counts.m - 1);
+        saveState();
+        renderCounts();
+        renderAdminList();
+        toast("تم حذف المشاركة ✓");
+      });
+    });
+  }
+
+  function setupAdmin() {
+    $("#adminLoginBtn").addEventListener("click", () => {
+      const val = $("#adminPin").value.trim();
+      if (!val) {
+        toast("أدخلي رمز الإدارة أولاً");
+        return;
+      }
+      adminPin = val;
+      $("#adminAuth").classList.add("hidden");
+      $("#adminPanel").classList.remove("hidden");
+      renderAdminList();
+      SFX.tick();
+    });
+
+    $("#adminResetBtn").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${API_BASE}/admin/reset`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+          body: JSON.stringify({ pin: adminPin }),
+        });
+        if (res.status === 403) {
+          toast("رمز الإدارة غير صحيح ❌");
+          $("#adminAuth").classList.remove("hidden");
+          $("#adminPanel").classList.add("hidden");
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          state.counts = data.counts;
+          state.wall = data.wall;
+          state.ticker = data.ticker;
+        }
+      } catch {
+        // Local reset fallback
+        state.counts = { p: 0, i: 0, m: 0 };
+        state.wall = [];
+      }
+      state.done = { m1: false, m2: false, m3: false };
+      state.signedName = "";
+      localStorage.removeItem(STORAGE_KEY);
+      saveState();
+      renderCounts();
+      renderTicker();
+      renderMissions();
+      renderAdminList();
+      SFX.done();
+      toast("تم تصفير جميع العدادات والمشاركات إلى 0 ✓");
+    });
+  }
+
   // ==================== INIT ====================
   function init() {
     $$("[data-map-slot]").forEach((el) => (el.innerHTML = mapSVG()));
@@ -755,6 +897,7 @@
     syncMuteUI();
     muteBtn.addEventListener("click", () => {
       state.muted = !state.muted;
+      if (state.muted) stopVoice();
       saveState();
       syncMuteUI();
       if (!state.muted) SFX.tick();
@@ -769,6 +912,7 @@
     setupShare();
     setupLightbox();
     setupMineDownload();
+    setupAdmin();
     syncFromCloud();
   }
 
