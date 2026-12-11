@@ -133,13 +133,29 @@
     `;
   }
 
-  // ==================== WEB AUDIO API SFX + VOICE ====================
+  // ==================== WEB AUDIO API SFX (HIGH-CLARITY MASTERED) ====================
   let audioCtx = null;
+  let masterOut = null;
 
   function ensureAudio() {
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) audioCtx = new Ctx();
+      if (Ctx) {
+        audioCtx = new Ctx();
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 18;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.15;
+
+        const gain = audioCtx.createGain();
+        gain.gain.value = 1.45;
+
+        comp.connect(gain);
+        gain.connect(audioCtx.destination);
+        masterOut = comp;
+      }
     }
     if (audioCtx && audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
@@ -147,10 +163,10 @@
     return audioCtx;
   }
 
-  function tone(f1, f2, dur, type = "sine", vol = 0.18, delay = 0) {
+  function tone(f1, f2, dur, type = "sine", vol = 0.45, delay = 0) {
     if (state.muted) return;
     const ctx = ensureAudio();
-    if (!ctx) return;
+    if (!ctx || !masterOut) return;
 
     const now = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
@@ -160,19 +176,19 @@
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(masterOut);
     osc.start(now);
-    osc.stop(now + dur + 0.02);
+    osc.stop(now + dur + 0.03);
   }
 
-  function noise(dur, freq = 1400, vol = 0.12, delay = 0) {
+  function noise(dur, freq = 1400, vol = 0.38, delay = 0) {
     if (state.muted) return;
     const ctx = ensureAudio();
-    if (!ctx) return;
+    if (!ctx || !masterOut) return;
 
     const now = ctx.currentTime + delay;
     const bufferSize = Math.floor(ctx.sampleRate * dur);
@@ -185,15 +201,17 @@
 
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
+    filter.Q.value = 1.2;
     filter.frequency.setValueAtTime(freq, now);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(vol, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(masterOut);
     src.start(now);
   }
 
@@ -201,58 +219,65 @@
     if (navigator.vibrate) navigator.vibrate(pattern);
   }
 
-  function speakArabic(text) {
-    if (state.muted || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "ar-SA";
-      u.rate = 0.98;
-      window.speechSynthesis.speak(u);
-    } catch {
-      // Ignore TTS errors
-    }
+  function speakArabic() {
+    // Reserved for custom MP3 voiceovers in assets/v/ if added later
   }
 
   const SFX = {
     activate() {
-      tone(90, 240, 0.45, "sine", 0.25, 0);
-      noise(0.25, 1100, 0.14, 0.05);
-      tone(330, 660, 0.35, "triangle", 0.16, 0.18);
-      tone(440, 880, 0.4, "sawtooth", 0.08, 0.25);
-      buzz([30, 40, 60]);
+      // Deep impact + rising patriotic fanfare chord
+      tone(80, 42, 0.45, "sine", 0.65, 0);
+      noise(0.26, 1200, 0.35, 0.03);
+      tone(261.6, 261.6, 0.42, "triangle", 0.38, 0.12);
+      tone(329.6, 329.6, 0.45, "triangle", 0.38, 0.2);
+      tone(392.0, 392.0, 0.5, "triangle", 0.42, 0.28);
+      tone(523.2, 523.2, 0.65, "sine", 0.48, 0.36);
+      buzz([35, 40, 70]);
     },
     stamp() {
-      tone(120, 42, 0.22, "sine", 0.3, 0);
-      noise(0.12, 700, 0.2, 0.01);
-      buzz(50);
+      // Crisp heavy wax-seal thud + paper crunch
+      tone(160, 38, 0.24, "sine", 0.75, 0);
+      noise(0.14, 950, 0.52, 0.005);
+      tone(420, 180, 0.12, "triangle", 0.28, 0.02);
+      buzz(55);
     },
     paper() {
-      noise(0.18, 2400, 0.12, 0);
-      noise(0.22, 1200, 0.1, 0.12);
+      // Realistic 3-stage parchment unroll rustle
+      noise(0.16, 2800, 0.36, 0);
+      noise(0.2, 1600, 0.32, 0.09);
+      noise(0.18, 1000, 0.26, 0.2);
     },
     blast() {
-      tone(85, 28, 0.35, "sine", 0.28, 0);
-      noise(0.32, 900, 0.2, 0.02);
+      // Shield impact + energy sweep
+      tone(140, 28, 0.42, "sine", 0.7, 0);
+      noise(0.36, 950, 0.5, 0.01);
+      tone(440, 110, 0.28, "sawtooth", 0.22, 0.03);
       buzz([40, 30, 80]);
     },
     pop() {
-      tone(900, 200, 0.11, "square", 0.1, 0);
+      // Crisp bubble pop
+      tone(1100, 220, 0.12, "triangle", 0.42, 0);
+      tone(1700, 900, 0.06, "sine", 0.22, 0.02);
     },
     send() {
-      tone(660, 660, 0.14, "triangle", 0.18, 0);
-      tone(990, 990, 0.22, "triangle", 0.18, 0.12);
+      // Clear ascending chime
+      tone(587.3, 587.3, 0.16, "triangle", 0.42, 0);
+      tone(880.0, 880.0, 0.28, "triangle", 0.48, 0.11);
+      tone(1174.6, 1174.6, 0.32, "sine", 0.3, 0.18);
       buzz(35);
     },
     open() {
-      tone(520, 780, 0.12, "triangle", 0.12, 0);
+      tone(520, 820, 0.14, "triangle", 0.32, 0);
     },
     done() {
-      tone(660, 880, 0.18, "triangle", 0.16, 0);
-      tone(880, 1320, 0.28, "triangle", 0.18, 0.14);
+      // Celebratory 4-note victory arpeggio
+      tone(523.25, 523.25, 0.18, "triangle", 0.38, 0);
+      tone(659.25, 659.25, 0.18, "triangle", 0.4, 0.1);
+      tone(783.99, 783.99, 0.22, "triangle", 0.42, 0.2);
+      tone(1046.5, 1046.5, 0.42, "sine", 0.5, 0.3);
     },
     tick() {
-      tone(1400, 1400, 0.05, "square", 0.06, 0);
+      tone(1400, 1100, 0.055, "triangle", 0.28, 0);
     },
   };
 
