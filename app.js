@@ -219,23 +219,67 @@
     if (navigator.vibrate) navigator.vibrate(pattern);
   }
 
-  let activeVoice = null;
+  let activeVoiceNode = null;
+  let activeVoiceEl = null;
+  const voiceCache = new Map();
 
   function stopVoice() {
-    if (activeVoice) {
-      activeVoice.pause();
-      activeVoice.currentTime = 0;
-      activeVoice = null;
+    if (activeVoiceNode) {
+      try { activeVoiceNode.stop(); } catch {}
+      activeVoiceNode = null;
+    }
+    if (activeVoiceEl) {
+      activeVoiceEl.pause();
+      activeVoiceEl.currentTime = 0;
+      activeVoiceEl = null;
     }
   }
 
-  function playVoice(file) {
-    if (state.muted) return;
+  async function loadVoiceBuffer(file) {
+    if (voiceCache.has(file)) return voiceCache.get(file);
+    const ctx = ensureAudio();
+    if (!ctx) return null;
     try {
-      stopVoice();
+      const res = await fetch(`assets/v/${file}`);
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      const buf = await ctx.decodeAudioData(arr);
+      voiceCache.set(file, buf);
+      return buf;
+    } catch {
+      return null;
+    }
+  }
+
+  function preloadVoices() {
+    ["slogan.mp3", "say-1.mp3", "pledge.mp3", "say-2.mp3", "say-3.mp3", "say-4.mp3", "say-5.mp3", "say-6.mp3"].forEach(
+      (f) => loadVoiceBuffer(f)
+    );
+  }
+
+  async function playVoice(file) {
+    if (state.muted) return;
+    stopVoice();
+    const ctx = ensureAudio();
+    if (ctx && masterOut) {
+      const buf = await loadVoiceBuffer(file);
+      if (buf && !state.muted) {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const vGain = ctx.createGain();
+        vGain.gain.value = 1.65;
+        src.connect(vGain);
+        vGain.connect(masterOut);
+        src.start(0);
+        activeVoiceNode = src;
+        return;
+      }
+    }
+    // Fallback HTML5 Audio
+    try {
       const audio = new Audio(`assets/v/${file}`);
       audio.volume = 1.0;
-      activeVoice = audio;
+      activeVoiceEl = audio;
       audio.play().catch(() => {});
     } catch {
       // Ignore playback errors
@@ -408,6 +452,7 @@
 
     sealBtn.addEventListener("click", () => {
       ensureAudio();
+      preloadVoices();
       SFX.stamp();
       setTimeout(() => SFX.activate(), 180);
       setTimeout(() => playVoice("slogan.mp3"), 650);
@@ -420,6 +465,7 @@
 
     const closeIntro = () => {
       ensureAudio();
+      preloadVoices();
       SFX.open();
       intro.classList.add("closing");
       document.body.classList.remove("locked");
