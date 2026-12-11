@@ -1,6 +1,7 @@
 import { getStore } from "@netlify/blobs";
 
 const STORE_NAME = "nabd-alwatan-store";
+const ADMIN_PIN = process.env.ADMIN_PIN || "2030";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -32,10 +33,13 @@ async function collectState(store) {
     sortedPledges.slice(0, 10).map((b) => store.get(b.key, { type: "json" }).catch(() => null))
   );
 
-  // Read up to 60 latest posts for wall & type counts
+  // Read up to 60 latest posts for wall & type counts, keeping each post's blobKey for admin deletion
   const loadedPosts = (
     await Promise.all(
-      sortedPosts.slice(0, 60).map((b) => store.get(b.key, { type: "json" }).catch(() => null))
+      sortedPosts.slice(0, 60).map(async (b) => {
+        const doc = await store.get(b.key, { type: "json" }).catch(() => null);
+        return doc ? { ...doc, blobKey: b.key } : null;
+      })
     )
   ).filter(Boolean);
 
@@ -148,6 +152,47 @@ export default async (req) => {
 
     const data = await collectState(store);
     return json(data, 201);
+  }
+
+  // POST /api/admin/delete -> delete a specific wall post (and its media blob if any)
+  if (req.method === "POST" && path === "/admin/delete") {
+    const body = await req.json().catch(() => ({}));
+    const pin = String(req.headers.get("x-admin-pin") || body.pin || "");
+    if (pin !== ADMIN_PIN) return json({ error: "رمز الإدارة غير صحيح" }, 403);
+
+    const key = String(body.blobKey || "");
+    if (!key.startsWith("post/")) return json({ error: "مفتاح غير صالح" }, 400);
+
+    const existing = await store.get(key, { type: "json" }).catch(() => null);
+    if (existing && existing.src && existing.src.includes("key=media/")) {
+      const mKey = decodeURIComponent(existing.src.split("key=")[1] || "");
+      if (mKey.startsWith("media/")) await store.delete(mKey).catch(() => {});
+    }
+    await store.delete(key);
+
+    const data = await collectState(store);
+    return json(data, 200);
+  }
+
+  // POST /api/admin/reset -> reset all pledges, posts, and media to 0
+  if (req.method === "POST" && path === "/admin/reset") {
+    const body = await req.json().catch(() => ({}));
+    const pin = String(req.headers.get("x-admin-pin") || body.pin || "");
+    if (pin !== ADMIN_PIN) return json({ error: "رمز الإدارة غير صحيح" }, 403);
+
+    const [{ blobs: pledges }, { blobs: posts }, { blobs: media }] = await Promise.all([
+      store.list({ prefix: "pledge/" }),
+      store.list({ prefix: "post/" }),
+      store.list({ prefix: "media/" }),
+    ]);
+    await Promise.all([
+      ...pledges.map((b) => store.delete(b.key)),
+      ...posts.map((b) => store.delete(b.key)),
+      ...media.map((b) => store.delete(b.key)),
+    ]);
+
+    const data = await collectState(store);
+    return json(data, 200);
   }
 
   return json({ error: "Not found" }, 404);
